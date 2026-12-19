@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@usevolume Social Hooks Catalog</title>
+<meta name="description" content="Searchable catalog of social hook formats and real hook examples posted by @usevolume on X, December 2026 archive.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='17' font-weight='700' fill='%23fff' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">V</span>
+      <div>
+        <h1>Social Hooks Catalog</h1>
+        <p class="sub">Formats and real hooks from <a href="https://x.com/usevolume" target="_blank" rel="noopener">@usevolume</a> on X</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a class="btn" href="data/hooks-catalog.csv" download>Download CSV</a>
+      <a class="btn btn-ghost" href="https://github.com/the-brums/usevolume-hooks" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <p class="lede">Browse <strong id="stat-hooks">5,013</strong> hook and format cards, plus <strong id="stat-guides">1,604</strong> guides and explainers, pulled from every image @usevolume posted. Search, filter by on-screen format, sort by reach, and copy any hook in one click.</p>
+  </section>
+
+  <section class="controls" aria-label="Search and filters">
+    <div class="search-row">
+      <label class="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="Search hook formats, real hooks, niches, post text…" autocomplete="off" spellcheck="false" aria-label="Search the catalog">
+        <kbd class="hint">/</kbd>
+      </label>
+      <label class="sort">
+        <span>Sort</span>
+        <select id="sort">
+          <option value="default">Catalog order</option>
+          <option value="median">Median vs. usual (high to low)</option>
+          <option value="top">Top hook multiplier (high to low)</option>
+          <option value="accounts">Unique accounts (high to low)</option>
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="filter-row" role="group" aria-label="Collection">
+      <span class="flabel">Show</span>
+      <div class="seg" id="view">
+        <button type="button" data-view="hooks" class="on">Hook &amp; format cards</button>
+        <button type="button" data-view="guides">Guides &amp; explainers</button>
+        <button type="button" data-view="all">Everything</button>
+      </div>
+    </div>
+
+    <div class="filter-row" role="group" aria-label="Card type">
+      <span class="flabel">Card type</span>
+      <div class="chips" id="types"></div>
+    </div>
+
+    <div class="filter-row" role="group" aria-label="On-screen format">
+      <span class="flabel">On screen</span>
+      <div class="chips" id="tags"></div>
+    </div>
+  </section>
+
+  <div class="results-bar">
+    <p id="count" aria-live="polite">Loading…</p>
+    <button type="button" class="linkbtn" id="reset" hidden>Clear filters</button>
+  </div>
+
+  <section id="list" class="list" aria-label="Catalog results"></section>
+
+  <nav class="pager" id="pager" aria-label="Pagination"></nav>
+
+  <noscript><p>This catalog needs JavaScript to search and filter. You can still <a href="data/hooks-catalog.csv">download the full CSV</a>.</p></noscript>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Data cataloged from <a href="https://x.com/usevolume" target="_blank" rel="noopener">@usevolume</a> on X (December 2026 archive). Text was read from the card images by OCR, so a few characters may be off; every card links to its original post so you can check it.</p>
+    <p class="muted">Hooks and formats belong to their original creators and to @usevolume. This is an unofficial, personal reference catalog.</p>
+  </div>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js" defer></script>
+</body>
+</html>
