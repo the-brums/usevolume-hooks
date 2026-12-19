@@ -1,6 +1,7 @@
 (function () {
   "use strict";
   var PER_PAGE = 48;
+  var phoneMQ = window.matchMedia("(max-width: 720px)");
   var DATA = [];
   var state = { q: "", view: "hooks", types: [], tags: [], sort: "default", page: 1 };
 
@@ -142,7 +143,6 @@
     } else if (o.rh && o.rh.length) {
       h += '<div class="fmt-row"><p class="fmt small">' + hl(o.rh[0]) + '</p>' + copyBtn(o.rh[0], "Copy hook", true) + '</div>';
       if (o.fn) h += '<p class="fname">' + hl(o.fn) + '</p>';
-      h += '<p class="fmt small">' + hl("500 hook formulas: " + (o.fl.match(/^PART \d+ OF \d+[^,]*/i) || [""])[0]) + '</p>';
     } else if (guide) {
       h += '<p class="fmt small plain">' + hl(guideTitle(o)) + '</p>';
     } else if (o.sheet_t) {
@@ -210,9 +210,14 @@
     if (pages <= 1) { pagerEl.innerHTML = ""; return; }
     var p = state.page, out = [];
     function btn(n, label, dis, on) { return '<button type="button" data-page="' + n + '"' + (dis ? " disabled" : "") + (on ? ' class="on" aria-current="page"' : "") + '>' + label + '</button>'; }
-    out.push(btn(p - 1, "\u2039 Prev", p <= 1));
+    if (phoneMQ.matches) {
+      pagerEl.innerHTML = btn(p - 1, "\u2039 Prev", p <= 1) + '<span class="pinfo">Page ' + p + ' of ' + pages + '</span>' + btn(p + 1, "Next \u203a", p >= pages);
+      return;
+    }
+    out.push(btn(p - 1, phoneMQ.matches ? "\u2039" : "\u2039 Prev", p <= 1));
     var set = {};
-    [1, 2, pages - 1, pages, p - 2, p - 1, p, p + 1, p + 2].forEach(function (n) { if (n >= 1 && n <= pages) set[n] = 1; });
+    var near = phoneMQ.matches ? [1, pages, p - 1, p, p + 1] : [1, 2, pages - 1, pages, p - 2, p - 1, p, p + 1, p + 2];
+    near.forEach(function (n) { if (n >= 1 && n <= pages) set[n] = 1; });
     var nums = Object.keys(set).map(Number).sort(function (a, b) { return a - b; });
     var prev = 0;
     nums.forEach(function (n) {
@@ -220,7 +225,7 @@
       out.push(btn(n, String(n), false, n === p));
       prev = n;
     });
-    out.push(btn(p + 1, "Next \u203a", p >= pages));
+    out.push(btn(p + 1, phoneMQ.matches ? "\u203a" : "Next \u203a", p >= pages));
     pagerEl.innerHTML = out.join("");
   }
 
@@ -238,6 +243,7 @@
     var active = state.q || state.types.length || state.tags.length || state.view !== "hooks" || state.sort !== "default";
     resetEl.hidden = !active;
     renderPager(res.length, pages);
+    updateBadge();
     writeURL();
     if (scroll) {
       var top = document.querySelector(".results-bar").getBoundingClientRect().top + window.scrollY - 76;
@@ -311,9 +317,22 @@
     if (e.key === "/" && document.activeElement !== qEl && !/input|textarea|select/i.test(document.activeElement.tagName)) { e.preventDefault(); qEl.focus(); }
     if (e.key === "Escape" && document.activeElement === qEl && qEl.value) { qEl.value = ""; state.q = ""; state.page = 1; render(false); }
   });
+  $("filtersToggle").addEventListener("click", function () {
+    var open = $("filterPanel").classList.toggle("open");
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  if (phoneMQ.addEventListener) phoneMQ.addEventListener("change", function () { if (DATA.length) render(false); });
   window.addEventListener("popstate", function () { readURL(); syncControls(); renderChips(); render(false); });
 
   function syncControls() { qEl.value = state.q; sortEl.value = state.sort; }
+
+  function updateBadge() {
+    var n = state.types.length + state.tags.length + (state.view !== "hooks" ? 1 : 0);
+    var b = $("filterBadge");
+    b.textContent = String(n);
+    b.hidden = n === 0;
+    $("filtersToggle").setAttribute("aria-label", n ? "Filters, " + n + " active" : "Filters");
+  }
 
   // ---------- boot ----------
   readURL(); syncControls();
