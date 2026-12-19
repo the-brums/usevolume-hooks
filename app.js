@@ -105,6 +105,11 @@
     return safe.split(/(&[a-z]+;|&#\d+;)/).map(function (part, idx) { return idx % 2 ? part : part.replace(re, "<mark>$1</mark>"); }).join("");
   }
 
+  // color [bracketed placeholders] like the Volume poster cards; input is already escaped/highlighted
+  function accent(safe) {
+    return safe.replace(/\[[^\[\]]*\]/g, function (m) { return '<span class="ph">' + m + '</span>'; });
+  }
+
   // ---------- render ----------
   function copyBtn(text, label, big) {
     return '<button type="button" class="copy' + (big ? " big" : "") + '" data-copy="' + esc(text) + '" title="Copy to clipboard" aria-label="Copy ' + esc(label) + '">' +
@@ -128,57 +133,79 @@
 
   function renderCard(o) {
     var guide = o.h === 0;
-    var h = '<article class="card' + (guide ? " guide" : "") + '" id="' + esc(o.id) + '">';
-    h += '<div class="meta"><span class="id">' + esc(o.id) + '</span><span class="ctype">' + esc(o.t) + '</span>';
-    if (o.cn) h += '<span>' + esc(o.cn) + '</span>';
+    var h = '<article class="card ' + (guide ? "guide" : "poster") + '" id="' + esc(o.id) + '">';
+
+    // top metadata row
+    h += '<div class="p-top"><div class="p-top-l">';
+    h += '<span class="p-num">' + esc(o.cn || o.id) + '</span>';
+    h += '<span class="p-type">' + esc(o.t) + '</span>';
     if (o.n) h += '<span class="niche">' + esc(o.n) + '</span>';
-    if (guide && o.ix) h += '<span>image ' + o.ix + '</span>';
-    if (o.s && o.s !== "Volume Library") h += '<span>' + esc(o.s) + '</span>';
+    if (guide && o.ix) h += '<span class="p-type">image ' + o.ix + '</span>';
+    h += '</div>';
+    var badge = o.mb || (o.s && o.s !== "Volume Library" ? o.s : "");
+    if (badge) h += '<span class="p-badge">' + esc(badge) + '</span>';
     h += '</div>';
 
     var title = o.f || "";
-    if (title) {
-      h += '<div class="fmt-row"><p class="fmt">' + hl(title) + '</p>' + copyBtn(title, "Copy hook", true) + '</div>';
-      if (o.fn && o.fn.toLowerCase() !== title.toLowerCase()) h += '<p class="fname">' + hl(o.fn) + '</p>';
-    } else if (o.rh && o.rh.length) {
-      h += '<div class="fmt-row"><p class="fmt small">' + hl(o.rh[0]) + '</p>' + copyBtn(o.rh[0], "Copy hook", true) + '</div>';
-      if (o.fn) h += '<p class="fname">' + hl(o.fn) + '</p>';
-    } else if (guide) {
+    var hooks = o.rh || [];
+    var skipFirst = false;
+    if (guide) {
+      h += '<p class="p-kicker">Guide / explainer</p>';
       h += '<p class="fmt small plain">' + hl(guideTitle(o)) + '</p>';
+    } else if (title) {
+      h += '<div class="p-kicker-row"><span class="p-kicker">' + esc(o.hlb || "Hook format") + '</span>' + copyBtn(title, "Copy hook", true) + '</div>';
+      h += '<p class="fmt">' + accent(hl(title)) + '</p>';
+      if (o.fn && o.fn.toLowerCase() !== title.toLowerCase()) h += '<p class="fname">' + hl(o.fn) + '</p>';
+    } else if (hooks.length) {
+      skipFirst = true;
+      h += '<div class="p-kicker-row"><span class="p-kicker">Real hook</span>' + copyBtn(hooks[0], "Copy hook", true) + '</div>';
+      h += '<p class="fmt small">' + hl(hooks[0]) + '</p>';
+      if (o.fn) h += '<p class="fname">' + hl(o.fn) + '</p>';
     } else if (o.sheet_t) {
-      h += '<p class="fmt small">' + hl(o.sheet_t) + '</p>';
+      h += '<p class="p-kicker">Hook list</p><p class="fmt small">' + hl(o.sheet_t) + '</p>';
     } else {
-      var fallback = o.fn || o.pt || o.t;
-      h += '<p class="fmt small plain">' + hl(fallback) + '</p>';
+      h += '<p class="fmt small plain">' + hl(o.fn || o.pt || o.t) + '</p>';
+    }
+    if (o.why) h += '<p class="why">' + hl(o.why) + '</p>';
+
+    // hero multiplier
+    if (typeof o.m === "number") {
+      var ml = (o.ml || "Median vs usual");
+      h += '<div class="p-hero"><span class="p-kicker">' + esc(ml) + '</span><b class="p-mult">' + mult(o.m) + '</b>';
+      if (/median|typical|format/i.test(ml)) h += '<span class="p-hero-sub">Compared to the account\u2019s usual reach</span>';
+      h += '</div>';
     }
 
-    var stats = "";
-    if (typeof o.m === "number") stats += '<div class="stat"><b>' + mult(o.m) + '</b><span>' + esc((o.ml || "Median vs usual").toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); })) + '</span></div>';
-    if (o.top != null) stats += '<div class="stat"><b>' + (typeof o.top === "number" ? mult(o.top) : esc(o.top)) + '</b><span>' + esc(o.tl || "Top hook") + '</span></div>';
-    if (typeof o.tp === "number") stats += '<div class="stat"><b>' + mult(o.tp) + '</b><span>Top post vs. usual</span></div>';
-    if (typeof o.a === "number") stats += '<div class="stat"><b>' + fmtNum(o.a) + '</b><span>Unique accounts</span></div>';
-    if (stats) h += '<div class="stats">' + stats + '</div>';
-    if (o.om) h += '<p class="kv">' + esc(o.om) + '</p>';
+    // metric boxes
+    var boxes = "";
+    var bo = o.om ? /^Breakout posts:\s*(.+)$/i.exec(o.om) : null;
+    if (bo) boxes += '<div class="p-box"><b>' + esc(bo[1]) + '</b><span>Breakout posts</span></div>';
+    if (typeof o.a === "number") boxes += '<div class="p-box"><b>' + fmtNum(o.a) + '</b><span>Unique accounts</span></div>';
+    if (o.top != null) boxes += '<div class="p-box"><b>' + (typeof o.top === "number" ? mult(o.top) : esc(o.top)) + '</b><span>' + esc(o.tl || "Top hook") + '</span></div>';
+    if (typeof o.tp === "number") boxes += '<div class="p-box"><b>' + mult(o.tp) + '</b><span>Top post vs. usual</span></div>';
+    if (boxes) h += '<div class="p-boxes">' + boxes + '</div>';
+    if (o.om && !bo) h += '<p class="kv">' + esc(o.om) + '</p>';
 
-    if (o.why) h += '<p class="why">' + hl(o.why) + '</p>';
-    if (o.tags && o.tags.length) h += '<div class="onscr">' + o.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + '</div>';
+    if (o.tags && o.tags.length) {
+      h += '<div class="p-sec"><span class="p-kicker">' + esc(o.osl || "What is on screen") + '</span><div class="onscr">' + o.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + '</div></div>';
+    }
 
-    var hooks = o.rh || [];
-    var skipFirst = !title && hooks.length;
     var shown = skipFirst ? hooks.slice(1) : hooks;
     if (shown.length) {
-      h += '<div class="hooks-label">' + (skipFirst ? "More real hooks" : "Real hooks") + '</div><ul class="hooks">';
+      h += '<div class="p-sec"><span class="p-kicker">' + esc(skipFirst ? "More real hooks" : (o.rhl || "Real hooks")) + '</span><ul class="hooks">';
       shown.forEach(function (x) { h += '<li><span>' + hl(x) + '</span>' + copyBtn(x, "Copy") + '</li>'; });
-      h += '</ul>';
+      h += '</ul></div>';
     }
     if (o.yv) h += '<p class="kv"><b>Your version:</b> ' + hl(o.yv) + ' ' + copyBtn(o.yv, "Copy") + '</p>';
     if (o.ea) h += '<p class="kv"><b>Example accounts:</b> ' + hl(o.ea) + '</p>';
     if (o.bf) h += '<p class="kv"><b>Best for:</b> ' + hl(o.bf) + '</p>';
     if (o.fl) h += '<details class="ocr"><summary>Full card text (as read)</summary><pre>' + hl(o.fl) + '</pre></details>';
-    if (o.ocr) h += '<details class="ocr"' + (guide || (!title && !hooks.length) ? "" : "") + '><summary>Text read from the image</summary><pre>' + hl(o.ocr) + '</pre></details>';
+    if (o.ocr) h += '<details class="ocr"><summary>Text read from the image</summary><pre>' + hl(o.ocr) + '</pre></details>';
 
-    h += '<div class="cfoot"><span class="pt" title="' + esc(o.pt || "") + '">' + esc(dateLabel(o.d)) + (o.pt ? " · \u201c" + hl(o.pt) + "\u201d" : "") + '</span>';
-    h += '<span>' + (o.tpn ? "Posted " + o.tpn + "x · " : "") + '<a href="' + esc(o.u) + '" target="_blank" rel="noopener">Original post \u2197</a></span></div>';
+    h += '<div class="cfoot"><span class="pt" title="' + esc(o.pt || "") + '">' + esc(o.ld ? "Volume Library, " + o.ld : dateLabel(o.d)) + (o.pt ? " \u00b7 \u201c" + hl(o.pt) + "\u201d" : "") + '</span>';
+    h += '<span class="cfoot-actions">';
+    if (o.img) h += '<button type="button" class="imgbtn" data-img="' + esc(o.img) + '" data-post="' + esc(o.u) + '" data-title="' + esc(title || (hooks[0] || o.pt || o.id)) + '"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="m4 18 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Original image</button>';
+    h += (o.tpn ? '<span class="posted">Posted ' + o.tpn + 'x</span>' : "") + '<a href="' + esc(o.u) + '" target="_blank" rel="noopener">Original post \u2197</a></span></div>';
     h += '</article>';
     return h;
   }
@@ -279,6 +306,44 @@
     }
   }
 
+
+  // ---------- original image lightbox ----------
+  var lb = $("lightbox"), lbImg = $("lbImg"), lbLastFocus = null;
+  function imgURL(name, size) { return "https://pbs.twimg.com/media/" + name + "?name=" + size; }
+  function openLightbox(btn) {
+    var name = btn.getAttribute("data-img"), post = btn.getAttribute("data-post");
+    lbLastFocus = btn;
+    $("lbTitle").textContent = btn.getAttribute("data-title") || "";
+    $("lbFull").href = imgURL(name, "orig");
+    $("lbPost").href = post; $("lbMsgPost").href = post;
+    $("lbMsg").hidden = true; lbImg.hidden = false;
+    lbImg.removeAttribute("src");
+    lbImg.src = imgURL(name, "large");
+    lb.hidden = false;
+    document.body.classList.add("lb-open");
+    $("lbClose").focus();
+  }
+  function closeLightbox() {
+    if (lb.hidden) return;
+    lb.hidden = true;
+    lbImg.removeAttribute("src");
+    document.body.classList.remove("lb-open");
+    if (lbLastFocus && lbLastFocus.focus) lbLastFocus.focus();
+  }
+  lbImg.addEventListener("error", function () { if (!lbImg.getAttribute("src")) return; lbImg.hidden = true; $("lbMsg").hidden = false; });
+  $("lbClose").addEventListener("click", closeLightbox);
+  $("lbStage").addEventListener("click", function (e) { if (e.target === $("lbStage") || e.target === lbImg && false) closeLightbox(); });
+  lb.addEventListener("click", function (e) { if (e.target === lb) closeLightbox(); });
+  document.addEventListener("keydown", function (e) {
+    if (lb.hidden) return;
+    if (e.key === "Escape") closeLightbox();
+    if (e.key === "Tab") { // simple focus trap
+      var f = lb.querySelectorAll("a[href], button"); var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
   // ---------- events ----------
   var qTimer;
   qEl.addEventListener("input", function () {
@@ -308,6 +373,7 @@
   });
   listEl.addEventListener("click", function (e) {
     var b = e.target.closest("button.copy"); if (b) doCopy(b);
+    var ib = e.target.closest("button.imgbtn"); if (ib) openLightbox(ib);
   });
   resetEl.addEventListener("click", function () {
     state = { q: "", view: "hooks", types: [], tags: [], sort: "default", page: 1 };

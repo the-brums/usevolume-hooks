@@ -100,6 +100,22 @@
   </div>
 </footer>
 
+
+<div class="lb" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Original @usevolume image">
+  <div class="lb-bar">
+    <span class="lb-title" id="lbTitle"></span>
+    <div class="lb-actions">
+      <a class="lb-btn" id="lbFull" href="#" target="_blank" rel="noopener">Full size ↗</a>
+      <a class="lb-btn" id="lbPost" href="#" target="_blank" rel="noopener">Original post ↗</a>
+      <button type="button" class="lb-btn lb-close" id="lbClose" aria-label="Close image preview">×</button>
+    </div>
+  </div>
+  <div class="lb-stage" id="lbStage">
+    <img id="lbImg" alt="Original @usevolume card image" loading="lazy" decoding="async">
+    <p class="lb-msg" id="lbMsg" hidden>This image could not be loaded from X. <a id="lbMsgPost" href="#" target="_blank" rel="noopener">Open the original post ↗</a></p>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="app.js" defer></script>
 </body>
